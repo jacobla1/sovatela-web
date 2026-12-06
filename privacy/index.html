@@ -91,7 +91,7 @@
   <div class="wrap">
     <a class="back" href="/">← Sovatela</a>
     <h1>Privacy policy</h1>
-<p>Last updated: 2026-10-18 · Applies to: Sovatela v1.10.8</p>
+<p>Last updated: 2026-12-05 · Applies to: Sovatela v1.10.8 · Sovatela for iPhone and iPad 1.0.0</p>
 <blockquote>
 <p><strong>How this was written, since you are entitled to know.</strong> By the publisher,
 not by a lawyer. It is written to be accurate about what the software does,
@@ -117,9 +117,10 @@ postal address is available on request to that address, and to any supervisory
 or enforcement authority that asks for it.</p>
 <h2>2. The short version</h2>
 <p><strong>Sovatela collects nothing.</strong> It has no server, no account system, no
-telemetry, no analytics, and no crash reporting. The publisher receives no data
-from the application — not usage statistics, not error reports, not your
-messages.</p>
+telemetry, no analytics, and no crash reporting of its own. The publisher
+receives no data from the application — not usage statistics, not your
+messages. On iPhone and iPad, Apple can pass on crash reports, and testers&#39;
+feedback, as described in § 4 under <em>On iPhone and iPad</em>.</p>
 <p>Your data goes to <strong>your own device</strong> and to <strong>the AI providers you choose to
 connect</strong>, using <strong>your own accounts</strong> with them. A few other destinations
 receive requests too, each listed in section 4 with what it receives: the
@@ -227,6 +228,11 @@ does: your IP address and the time. Where this page says a request sends
 <td>Every message</td>
 </tr>
 <tr>
+<td>Scaleway&#39;s account API (<code>api.scaleway.com</code>, France)</td>
+<td>The key you pasted and the Access Key ID you typed; what to make (an application, a policy for the AI models only, a key); the deletion of the pasted key</td>
+<td>Only when you press <em>Make a models-only key</em> in Settings, and only after you confirm each change in a dialog. The pasted key is used for this alone and is never stored</td>
+</tr>
+<tr>
 <td>Your search provider (Linkup / Qwant Staan / your SearXNG)</td>
 <td>Search queries the model generates</td>
 <td>Only when web search is on</td>
@@ -298,6 +304,53 @@ existed since before that was written, and <a href="/security">Security</a> has
 described it accurately since 1.5.2 while this page did not. A privacy policy
 that is wrong about the one automatic call is worse than one that says nothing,
 so it is stated here first and in the table above.</p>
+<h3>On iPhone and iPad</h3>
+<p>Sovatela for iPhone and iPad is installed from Apple&#39;s App Store, or by
+testers through Apple&#39;s TestFlight. It does the same things with fewer
+destinations, and this subsection is where it differs from the rest of § 3
+and § 4.</p>
+<p><strong>What it stores.</strong> Conversations, attachments and pictures, About you, your
+instructions, remembered facts and projects are files in the app&#39;s own
+storage on the device. They cannot be read while the device is locked (iOS
+Data Protection), and they are excluded from iCloud Backup and computer
+backups, so restoring a device does not bring them back. Three switches
+(recording, quick answers, suggested memories) are kept in the app&#39;s ordinary
+preferences, which a backup does include. Keys are kept in the device&#39;s
+Keychain: readable only while it is unlocked, never synced to your other
+devices and never in a backup. Deleting the app deletes its files, but iOS can
+keep an app&#39;s Keychain entries after the app is gone, so remove your keys in
+Settings first if that matters to you (and revoke them with the provider).</p>
+<p><strong>What it sends.</strong> The table above applies, with these differences:</p>
+<ul>
+<li>No <em>Check for updates</em>, no price check, no account API and no terminal
+access: the App Store delivers updates, prices are those bundled with the
+build, and the other two do not exist on the device.</li>
+<li>The connection check (the table&#39;s first row) runs when the app opens, each
+time it returns to the foreground, and when you tap the status dot.</li>
+<li>Before a key is saved, the first screen says what is sent to Scaleway and
+asks you to agree. Search and image providers are off until you set them
+up in Settings, where the same is said for each.</li>
+<li>Pages the model reads, and the image delivery address, are fetched from the
+device as § 4 describes, with addresses on your own network refused.</li>
+<li>Artifacts run in a web view with every network request blocked by rule
+and every navigation refused. This is tested in the app&#39;s own test suite
+against a listener in the iOS simulator; it has not been independently
+reviewed.</li>
+<li>Documents and scanned pages are read on the device (scanned pages by the
+device&#39;s own text recognition); only their text is sent, as part of your
+message.</li>
+</ul>
+<p><strong>Apple.</strong> Apple delivers the app and handles your Apple Account under its own
+terms; the publisher sees none of that, only aggregate counts in App Store
+Connect (downloads, and usage figures from people who chose to share them).
+If you chose, in iOS Settings → Privacy &amp; Security → Analytics &amp;
+Improvements, to share with app developers, Apple passes crash reports for
+this app to the publisher. <strong>Through TestFlight</strong>, Apple also passes on crash
+reports from testers, and any feedback a tester chooses to send (text and
+screenshots), with the tester&#39;s name or email address as TestFlight knows it.
+A crash report describes the device, its iOS version and the code that was
+running when the app stopped. The publisher reads them in App Store Connect
+and Xcode, does not copy them elsewhere, and uses them only to fix the app.</p>
 <h2>5. Legal basis and roles</h2>
 <p>The publisher is a controller for one narrow thing:</p>
 <table>
@@ -310,6 +363,10 @@ so it is stated here first and in the table above.</p>
 <tbody><tr>
 <td><strong>Direct correspondence</strong> — support, security and privacy email</td>
 <td>Legitimate interests (Art. 6(1)(f)): answering the message you sent</td>
+</tr>
+<tr>
+<td><strong>Crash reports and TestFlight feedback</strong> that Apple passes on (iPhone and iPad, § 4)</td>
+<td>Legitimate interests (Art. 6(1)(f)): finding and fixing faults in the app. Apple holds them under its retention rules; the publisher keeps no copy</td>
 </tr>
 </tbody></table>
 <p>That is the whole of it. The website is not a second entry — it is hosted by
