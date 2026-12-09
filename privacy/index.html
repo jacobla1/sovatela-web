@@ -91,7 +91,7 @@
   <div class="wrap">
     <a class="back" href="/">← Sovatela</a>
     <h1>Privacy policy</h1>
-<p>Last updated: 2026-12-05 · Applies to: Sovatela v1.10.8 · Sovatela for iPhone and iPad 1.0.0</p>
+<p>Last updated: 2026-12-07 · Applies to: Sovatela v1.10.9 · Sovatela for iPhone and iPad 1.1.0</p>
 <blockquote>
 <p><strong>How this was written, since you are entitled to know.</strong> By the publisher,
 not by a lawyer. It is written to be accurate about what the software does,
@@ -233,12 +233,17 @@ does: your IP address and the time. Where this page says a request sends
 <td>Only when you press <em>Make a models-only key</em> in Settings, and only after you confirm each change in a dialog. The pasted key is used for this alone and is never stored</td>
 </tr>
 <tr>
+<td>IONOS&#39;s account and token APIs (<code>api.ionos.com</code>, Germany)</td>
+<td>The IONOS token you pasted (on iPhone and iPad, the one you saved); what to make (a group allowed only to use the AI Model Hub, a user with the email address you typed and a random password, a token for that user); the deletion of the old token</td>
+<td>Only when you press <em>Make a pictures-only token</em> in Settings, and only after you confirm each change in a dialog. The pasted token is used for this alone and is never stored; the password is used once, to get the new token, and is not kept</td>
+</tr>
+<tr>
 <td>Your search provider (Linkup / Qwant Staan / your SearXNG)</td>
 <td>Search queries the model generates</td>
 <td>Only when web search is on</td>
 </tr>
 <tr>
-<td>Your image provider (OVHcloud / Black Forest Labs / your endpoint)</td>
+<td>Your image provider (IONOS / Regolo / Black Forest Labs / OVHcloud / your endpoint)</td>
 <td>Image prompts, and any reference images you attach to the request</td>
 <td>Only when you generate an image</td>
 </tr>
@@ -322,9 +327,11 @@ keep an app&#39;s Keychain entries after the app is gone, so remove your keys in
 Settings first if that matters to you (and revoke them with the provider).</p>
 <p><strong>What it sends.</strong> The table above applies, with these differences:</p>
 <ul>
-<li>No <em>Check for updates</em>, no price check, no account API and no terminal
-access: the App Store delivers updates, prices are those bundled with the
-build, and the other two do not exist on the device.</li>
+<li>No <em>Check for updates</em>, no price check and no terminal access: the App
+Store delivers updates, prices are those bundled with the build, and there
+is no terminal on the device. The account APIs (Scaleway&#39;s and IONOS&#39;s)
+are used from 1.1, by <em>Make a key for the AI models only</em> and <em>Make a token
+for pictures only</em>, starting from the key or token saved on the device.</li>
 <li>The connection check (the table&#39;s first row) runs when the app opens, each
 time it returns to the foreground, and when you tap the status dot.</li>
 <li>Before a key is saved, the first screen says what is sent to Scaleway and
