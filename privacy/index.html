@@ -91,7 +91,7 @@
   <div class="wrap">
     <a class="back" href="/">← Sovatela</a>
     <h1>Privacy policy</h1>
-<p>Last updated: 2026-12-22 · Applies to: Sovatela v1.10.9 · Sovatela for iPhone and iPad 1.1.0</p>
+<p>Last updated: 2026-12-23 · Applies to: Sovatela v1.10.9 · Sovatela for iPhone and iPad 1.1.0</p>
 <blockquote>
 <p><strong>How this was written, since you are entitled to know.</strong> By the publisher,
 not by a lawyer. It is written to be accurate about what the software does,
@@ -182,7 +182,9 @@ terms:</p>
 messages. What a model on the computer reads in a picture is kept in memory
 while the app runs, so a chat is not read again on every turn, and is never
 written to disk. Searching your workspace builds no index of its own: on a Mac
-it uses Spotlight&#39;s, which macOS keeps whether or not Sovatela is installed.</p>
+it uses Spotlight&#39;s, which macOS keeps whether or not Sovatela is installed,
+and from the release after 1.10.9 Windows Search&#39;s on Windows, and Baloo&#39;s or
+Tracker&#39;s on Linux where one is installed.</p>
 <p>Recording of conversations can be switched off entirely, in which case <strong>no
 conversation text, attachment or generated image is written to disk</strong>. Other
 things still are: your settings, the usage and cost tally, any facts you have
@@ -200,7 +202,7 @@ switch that on);</li>
 <li><code>raw.githubusercontent.com</code>, when you press <em>Check for updated prices</em>;</li>
 <li><code>github.com</code> and <code>huggingface.co</code>, with the download hosts they send you
 on to, when you press <em>Download</em> under Settings → Chat model (from the
-release after 1.10.9, on Macs with Apple silicon). They receive the request
+release after 1.10.9, on Macs with Apple silicon and on Linux). They receive the request
 for the engine or a model file, and nothing from your conversations; each
 file is checked against a checksum built into the app before it is kept.
 Both are US-based, so this request leaves Europe;</li>
@@ -221,7 +223,9 @@ host the artifact ran, and your IP address, and the name itself can carry
 what the artifact holds, which can include text from your conversation.
 Run artifacts only from chats you trust. On macOS, from 1.10.7, the app
 refuses every network address an artifact names, connections of this kind
-included.</li>
+included. From the release after 1.10.9 it does so on Windows and Linux as
+well, and checks when it starts that it does; until that has been confirmed
+on installed builds, this entry stays.</li>
 </ul>
 <p><em>This list is corrected:</em> it named three and missed the image delivery
 address and the cloud service (independent review of 1.10.4), and then
@@ -304,9 +308,11 @@ model reads while web search is on, image prompts to your image provider, and
 the other destinations in this section.</p>
 <p><strong>The model Sovatela runs</strong> is other people&#39;s software, llama.cpp&#39;s engine and
 a model file published by Mistral, Qwen or Unsloth, which Sovatela downloads,
-checks and starts in a macOS sandbox that has no rule for outgoing connections,
-so the engine cannot reach the internet or read your files. That is tested in
-the app&#39;s own test suite and has not been independently reviewed;
+checks and starts in a sandbox that allows no outgoing connections (macOS&#39;s
+own; on Linux, from the release after 1.10.9, Landlock and a system-call
+filter), so the engine cannot reach the internet or read your files. That is
+tested in the app&#39;s own test suite, on Linux not yet on a Linux computer, and
+has not been independently reviewed;
 <a href="/security">Security</a> describes the sandbox. <strong>An engine you run
 yourself</strong> is outside Sovatela: what it or its model logs, keeps or sends is
 governed by their own terms, and Sovatela neither controls nor observes it.</p>
@@ -317,10 +323,11 @@ same sandbox, and the chat model gets what it read as text; the picture itself
 is not sent. With it off, a picture in a chat with GLM goes to Mistral&#39;s vision
 model on Scaleway, as the table says.</p>
 <p><strong>Searching your workspace</strong> (from the release after 1.10.9) sends nothing
-anywhere by itself. On a Mac the app asks Spotlight, which answers from the
-index macOS keeps on the computer, and also looks through the files itself,
-because that index can be missing or behind; elsewhere it only looks through
-the files itself. The passages it finds go to your chat
+anywhere by itself. The app asks the system&#39;s own index, which answers from
+the computer (Spotlight on a Mac; from the release after 1.10.9, Windows
+Search on Windows, and Baloo or Tracker on Linux where one is installed), and
+also looks through the files itself, because that index can be missing or
+behind; where there is no index, it only looks through the files itself. The passages it finds go to your chat
 model as part of the conversation, as a file the model reads does, and web
 access closes for the rest of that reply.</p>
 <p><strong>Asking before the web</strong> (off by default; from the release after 1.10.9).
