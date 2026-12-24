@@ -130,6 +130,30 @@ endpoint to another host — see the security history below.</li>
 </ul>
 <p>Plaintext copies written by early pre-release versions are migrated into the
 credential store on first launch and removed.</p>
+<p><strong>Sovatela can make the models-only key itself</strong> (<em>Settings → Scaleway API
+key → Or let Sovatela make a key for the AI models only</em>). The person pastes a
+broad key and types its Access Key ID. Then:</p>
+<ul>
+<li><strong>The broad key is used for one command and never stored.</strong> It goes from the
+interface to the Rust backend once, is held in memory that is wiped
+afterwards, and is sent only to Scaleway&#39;s account API (<code>api.scaleway.com</code>).
+The check that the new key reaches the models uses the new key.</li>
+<li><strong>Every change is confirmed in a native dialog</strong> before it is made. The first
+dialog names the application, the policy (<code>GenerativeApisModelAccess</code> in all
+Projects) and the key(s). The second shows the pasted key&#39;s description,
+creation date and owner before deleting it. Dialogs are native so the page
+can&#39;t approve its own request.</li>
+<li><strong>A failure part-way leaves nothing half-made, or names what is left.</strong> What
+was made is deleted in reverse order. Anything Scaleway refuses to delete is
+listed by type and id, with a link to the console page.</li>
+<li><strong>The new key is kept only after it has reached the models.</strong> It is stored
+only then, replacing the old one.</li>
+<li><strong>Scaleway&#39;s API can&#39;t say which key a secret belongs to.</strong> That is why the
+person types the Access Key ID, and why a typo could name another key in the
+account. The delete dialog shows that key&#39;s details first. Afterwards
+Sovatela checks whether the pasted secret still works, and says so if it
+does: then the deleted key was another one.</li>
+</ul>
 <p><strong>What a Scaleway key can do decides what a lost one costs.</strong> A Scaleway key
 carries every permission of its bearer. Until 1.10.7 the Quick Start said to
 make the key for <em>Myself</em>, which on an account you opened yourself means all of
@@ -139,8 +163,7 @@ For terminal access, and for anyone whose Scaleway account holds anything
 besides Sovatela, it says to make the key for an IAM application whose only
 permission is <strong>GenerativeApisModelAccess</strong>. A key like that can only ask the
 models for text, which costs money and reads nothing. Scaleway cannot cap what
-a key spends; a billing alert is the nearest thing. A later version is planned
-to make that key for you from the one you paste. This matters because a key can leave this app in ways the
+a key spends; a billing alert is the nearest thing. This matters because a key can leave this app in ways the
 app does not prevent: on macOS, any program running as you can ask Sovatela for
 the terminal-access key (see <em>Terminal access</em>), and on Windows and Linux any
 such program can read the credential store directly.</p>
@@ -162,8 +185,8 @@ no remote asset loaded into the interface.</p>
 </thead>
 <tbody><tr>
 <td><strong>Automatically, when the chat view opens</strong> (at launch, and again after leaving Settings)</td>
-<td>Your Scaleway endpoint — <code>GET /models</code></td>
-<td>Your Scaleway key. This is the connection dot in the corner: it asks whether the key still works, and nothing else. It is the only automatic call by default; the other is the launch version check below, if you switch it on</td>
+<td>Your Scaleway endpoint — <code>GET /models</code>; with chat set to a model on this computer, that engine instead, and Scaleway not at all</td>
+<td>Your Scaleway key, or the engine&#39;s key if it has one. This is the connection dot in the corner: it asks whether the key still works, and nothing else. It is the only automatic call by default; the other is the launch version check below, if you switch it on</td>
 </tr>
 <tr>
 <td>While you use it</td>
@@ -271,8 +294,9 @@ The address it names is public and well-formed, so the protections around
 data reaching a page.</p>
 <p>Two things constrain it.</p>
 <p><strong>Reading a local file closes web access for the rest of that turn.</strong> Once
-<code>read_workspace_file</code> has run, <code>web_search</code> and <code>fetch_page</code> are withdrawn and
-refused if called anyway. Research is unaffected — search, read pages, then
+<code>read_workspace_file</code> or <code>search_workspace</code> (which returns passages from the
+files) has run, <code>web_search</code> and <code>fetch_page</code> are withdrawn and refused if
+called anyway. Research is unaffected — search, read pages, then
 read and write files — but reading a file and <em>then</em> fetching is not possible
 in one turn, and that is the direction data would leave in. The refusal says
 the rule is fixed, because an injected page&#39;s next move is to have the model
@@ -299,7 +323,9 @@ capability separation above is what actually holds.</li>
 pictures by the system&#39;s text recogniser on macOS and Windows, including pages
 behind a digital cover, and are labelled as recognised wherever they appear.
 Recognition can misread a figure or leave out words or lines without marking
-where. Linux has no recogniser, and names those pages as unread.</p>
+where. Linux has no recogniser of its own and names those pages as unread,
+unless Tesseract is installed: from 1.11.0 it reads them
+there, inside the document helper&#39;s confinement (below).</p>
 <p>A <strong>PDF partly read</strong> badge appears before sending and in saved conversations,
 and the model receives the same warning, when pages or graphics could not be
 read — images beside digital text on the same page, PDF forms, inline images,
@@ -391,8 +417,54 @@ clean machine, and not Intel macOS.</li>
 </ul>
 <p>The Windows confinement QA record
 has the measurements, the review history and the residual risks in full.</p>
-<p>Linux retains the existing process/resource limits and has no OS privilege
-confinement.</p>
+<p><strong>On Linux, from 1.11.0, the helper confines itself with
+Landlock</strong>, before it reads a byte of the document. Up to then Linux had the
+process and resource limits only. The Linux helper needs no file once it is
+running (its parsers are pure Rust, and Linux has no text recogniser to load),
+so it is given none — with one exception, for scans, in the last point:</p>
+<ul>
+<li>Landlock refuses every filesystem right the kernel knows, with no exception:
+no file or folder can be opened, listed, written or made. Where the kernel
+can, it also refuses TCP (6.7 and later), and connecting to abstract sockets
+and signalling processes outside the helper (6.12 and later).</li>
+<li>A system-call filter refuses creating a socket of any kind, and io_uring,
+which could create one without that call. This is what keeps the network
+out on kernels before 6.7, and keeps UDP out on every kernel, since
+Landlock does not cover UDP.</li>
+<li>Descriptors other than stdin, stdout and stderr are closed, the helper can
+gain no privileges (<code>no_new_privs</code>), writes no core file, and starts with
+none of the application&#39;s environment but <code>PATH</code> and <code>LD_LIBRARY_PATH</code>
+(which an AppImage needs to find its own libraries).</li>
+<li>A kernel without Landlock (before 5.13, or with it switched off) gets no
+reading: the document is refused rather than read without the boundary.</li>
+<li><strong>Scans, where Tesseract is installed.</strong> For a PDF only, and only where
+<code>/usr/bin/tesseract</code> and its language data exist, the helper looks for
+them before it confines itself, and its Landlock rules then also allow,
+read-only: reading and running <code>/usr/bin/tesseract</code>; reading and running
+the system&#39;s library folders (<code>/usr/lib</code>, <code>/usr/lib64</code>, <code>/lib</code>, <code>/lib64</code>,
+<code>/usr/libexec</code>), which the loader needs; reading the language-data
+folder, the loader&#39;s cache, <code>/proc/cpuinfo</code> and <code>/sys/devices/system/cpu</code>.
+Nothing a document holds, nothing under home or <code>/tmp</code>, and nothing
+writable. Tesseract runs as the helper&#39;s child, so inside the same
+Landlock rules and system-call filter, with none of its environment and
+killed with it; it is handed each page as pixels on stdin, in a format
+Sovatela writes, and answers on stdout. A compromised helper could in
+turn run other programs in those library folders, held the same way. The
+languages are the user&#39;s locale&#39;s (from a fixed list of European
+languages) and English, among those installed. If the rules cannot be
+added, the helper confines itself without them and a scan is refused as
+where Tesseract is missing. Reading pages stops after 80 seconds, so the
+pages read are kept rather than lost when the helper&#39;s limit ends it.</li>
+</ul>
+<p>Its limits: it has not been run yet. The policy&#39;s contents are unit-tested on
+any machine (every right handled, and the filter run through an interpreter),
+and a test that confines a process and tries to read, list, write and open
+sockets runs only on Linux, as does one that confines a process as a PDF
+helper, has Tesseract read a page where it is installed and tries to read,
+list and write; neither the code nor those tests have been compiled or run
+on Linux yet. The filter does not stop the helper signalling or
+tracing processes on kernels before 6.12 beyond what Landlock&#39;s own rule on
+tracing already does.</p>
 <h3>Generated code</h3>
 <p>Artifacts — charts, diagrams, small applications the model writes — render in an
 <code>&lt;iframe sandbox=&quot;allow-scripts&quot;&gt;</code> without <code>allow-same-origin</code>, under a strict
@@ -423,13 +495,32 @@ way the app does: without the list the review&#39;s preconnects reached a local
 listener, with it nothing did, while the artifact still ran. Whether it holds
 in the installed release is a condition of publishing it, recorded in
 QA-1.10.7.</p>
-<p><strong>On Windows and Linux it is not blocked.</strong> Every platform strips the link
-hints that reach out (<code>preconnect</code>, <code>dns-prefetch</code>, <code>prefetch</code>, <code>preload</code>,
-<code>modulepreload</code>, <code>prerender</code>) from an artifact before it runs, and neutralises
-them on links its script creates later, but a determined artifact can get
-past that. There, run artifacts only from chats you trust, which includes a
-chat file someone sent you. Windows has not been checked, and WebView2 most
-likely behaves as WebKit did.</p>
+<p><strong>On Windows and Linux, from 1.11.0, it is blocked as
+well, but not yet confirmed on an installed build.</strong> On Linux the window is
+WebKit too, and is given the same list, through WebKitGTK&#39;s content filters.
+On Windows the window is WebView2, which serves the app itself from
+<code>http://….localhost</code> addresses, so a list of that shape would block the app.
+Instead WebView2 is started with every connection sent to a proxy whose name
+cannot be looked up (<code>sovatela-no-network.invalid</code>), with the usual exemption
+for this computer&#39;s own addresses removed, and with every name lookup refused
+except the app&#39;s own <code>.localhost</code> names.</p>
+<p><strong>From 1.11.0, every platform checks the block when the app
+starts.</strong> Sovatela listens on a random port of 127.0.0.1, has the window
+preconnect, prefetch and look up a name on that port, and if anything
+arrives, artifacts are switched off and the panel says why. Until the check
+has passed, artifacts do not run; on macOS that is stricter than before,
+when the list only had to be in place. In a WebKit web view under the
+window&#39;s own policy, the check&#39;s preconnects reached the listener without the
+list and nothing did with it, so on macOS and Linux the check can tell the
+two apart. Whether WebView2 would connect from the window at all, which the
+check needs in order to mean anything there, has not been tried, and neither
+has either new block. Until the probe in <code>qa/artifact-ipc/</code> has passed on
+installed Windows and Linux builds, run artifacts there only from chats you
+trust, which includes a chat file someone sent you.</p>
+<p>Every platform also strips the link hints that reach out (<code>preconnect</code>,
+<code>dns-prefetch</code>, <code>prefetch</code>, <code>preload</code>, <code>modulepreload</code>, <code>prerender</code>) from an
+artifact before it runs, and neutralises them on links its script creates
+later. That is a second layer only: a determined artifact can get past it.</p>
 <p><strong>Checked against the installed 1.10.3 on macOS, on 2026-10-16</strong>, and again
 by the independent review on the installed 1.10.6 on 2026-10-17, with the
 probe in <code>qa/artifact-ipc/</code> (a chat to import whose artifact tries every route
@@ -535,9 +626,164 @@ were followed automatically and only the first address was ever checked, so a
 service could pass the check and then send this app somewhere else. It is a
 test now (<code>an_image_endpoint_cannot_redirect_to_another_local_port</code>), which is
 what the claim should have had from the start.</p>
+<h3>A chat model you run yourself</h3>
+<p><em>Settings → Chat model → A model on this computer</em> sends chat to an
+OpenAI-compatible engine on this computer instead of GLM on Scaleway. What
+that does and does not keep on the computer:</p>
+<ul>
+<li><strong>The address must be on this computer</strong> (<code>localhost</code>, <code>*.localhost</code> or a
+loopback address), by the same rule that lets the image endpoint use plain
+<code>http://</code>. Anything else is refused when it is saved and again when a
+message is sent. The setting is labelled as keeping the conversation on this
+computer, so it does not accept an address that would not.</li>
+<li><strong>Everything that reads the conversation goes there:</strong> the reply, each tool
+round, the summary that condenses a long chat, a shortened search query and
+the memory suggestions. They take one route, resolved once per request,
+rather than each looking up where to go.</li>
+<li><strong>Pictures stay on this computer, or the message is refused.</strong> With GLM a
+message with a picture is answered by Mistral on Scaleway, unless <em>Read
+pictures on this computer</em> is on (see below). With chat on this computer a
+picture goes to the model only if it reads pictures: one of the picture
+models Sovatela runs, or an engine you run that you have said reads them.
+Otherwise the picture is read on this computer if that option is on, or the
+message is refused before any request, with the reason shown. It is never
+sent to Scaleway instead.</li>
+<li><strong>Web search still reaches the internet</strong>, as described above: search terms
+go to the search provider and pages are read from wherever they are. Settings
+says so beside the choice. Turning web search off removes it.</li>
+<li><strong>The engine&#39;s key</strong> is kept in the credential store and bound to the origin
+it was saved for, like the endpoint tokens; changing the address forgets it.</li>
+<li><strong>What it does not cover:</strong> the engine itself. Sovatela talks to it over the
+network interface like any server; whether the engine sends anything
+elsewhere, keeps logs, or can be reached by other programs on the computer is
+up to how it is run. Running it confined, with no outgoing connections, is
+the way to be sure; the setup tried with Sovatela ran llama.cpp under a
+macOS sandbox profile that allows it to listen on one local port and nothing
+else. And a small model is more easily talked into following text on a page
+than GLM is (it did in a test without thinking), so the protections that do
+not depend on the model matter more here: web access closes after a
+workspace file is read, and every write is confirmed.</li>
+</ul>
+<h3>The model Sovatela runs itself</h3>
+<p><em>Settings → Chat model → A model Sovatela runs on this computer</em> (Macs with
+Apple silicon, and from 1.11.0 64-bit Intel or AMD Linux
+with kernel 6.7 or later) has Sovatela download and run the engine itself
+(<code>src-tauri/src/local_engine.rs</code>). Everything in the section above applies,
+and in addition:</p>
+<ul>
+<li><strong>Downloads are pinned and checked.</strong> llama.cpp&#39;s <code>llama-server</code> (b13604)
+comes from the project&#39;s GitHub release and the models (Ministral 3 3B,
+Qwen3-VL 4B, and Qwen3 1.7B, 4B or 8B, all Q4_K_M) from Hugging Face, at
+addresses pinned to a revision. Each
+file&#39;s size and SHA-256 are written into the source; a file that does not
+match is deleted, never kept. The download client follows redirects only to
+Hugging Face&#39;s and GitHub&#39;s own hosts, over https. Nothing from your chats
+goes with a download; the hosts see your IP address and which file. The
+archive is unpacked with the system&#39;s <code>tar</code> after its checksum matched.</li>
+<li><strong>The engine runs in a sandbox written for each start</strong>, applied by
+<code>sandbox-exec</code> before the engine&#39;s first instruction. It allows reading the
+engine&#39;s own folder and the one model file, reading and writing one scratch
+folder, the GPU, and accepting connections on one port of 127.0.0.1. There
+is no rule for outgoing connections, so it cannot reach the internet, and no
+rule to start programs other than itself. The engine is also started with
+<code>--offline</code>, and with its built-in web page off. Paths in the profile are
+refused rather than escaped if they contain anything that could end the
+string early.</li>
+<li><strong>Only Sovatela can use it.</strong> Each start makes a random 24-byte key and
+writes it to a file in the scratch folder (mode 600) that the engine reads;
+it is never on a command line, where other programs could read it, and it is
+deleted when the engine stops. A program on the computer that connects to
+the port without the key is refused.</li>
+<li><strong>It inherits nothing.</strong> The engine gets an empty environment apart from
+its home and temporary folders, both the scratch folder, so keys and tokens
+in Sovatela&#39;s environment do not reach it.</li>
+<li><strong>It stops.</strong> When Sovatela quits, when chat is switched elsewhere, when a
+model is deleted, or by <em>Stop the model now</em>; after five idle minutes it
+unloads the model. An engine left running by a crash is stopped at the next
+start, and only if the recorded process really is this engine&#39;s program.</li>
+<li><strong>On Linux</strong> (from 1.11.0) the engine is the same
+release&#39;s CPU build for 64-bit Intel and AMD, pinned and checked the same
+way, and the sandbox is built by Sovatela and applied between the fork and
+the engine&#39;s first instruction (<code>src-tauri/src/engine_landlock.rs</code>).
+Landlock allows reading and running the engine&#39;s folder and the system&#39;s
+library folders; reading the one model file, its picture reader, the key
+and a few system files the loader and the CPU code read (the CPU list, the
+loader cache, OpenSSL&#39;s settings); reading and writing the scratch folder;
+and binding the one TCP port. No folder in your home but those, no
+outgoing TCP connection. A system-call filter allows only TCP over IPv4 and
+a netlink interface lookup as sockets (so no UDP, which Landlock does not
+cover), refuses a send that would open a TCP Fast Open connection, and
+refuses io_uring; the engine also gets <code>no_new_privs</code> and no inherited
+descriptors. Unlike on macOS, it could start another program from the
+system&#39;s library folders, since it must be allowed to run code from them;
+such a program inherits the same Landlock rules and filter, so it can reach
+no more than the engine can. Landlock controls TCP only from kernel 6.7, so
+on an older kernel the engine is not offered. <strong>This has not been run on Linux yet:</strong>
+the rules and the filter are unit-tested on any machine, and a test that
+starts a confined process and tries the port, another port, an outgoing
+connection, UDP, the scratch folder and files outside it runs only on Linux.</li>
+<li><strong>Windows and Intel Macs</strong> don&#39;t offer it. There is no Intel Mac build of
+this engine version, and Windows has no sandbox for it yet; the engine is
+not run unconfined in their place. The candidate for Windows is an
+AppContainer with no capabilities, reached through a socket file because
+Windows blocks loopback TCP into an AppContainer; whether that works is
+measured by <code>src-tauri/src/engine_windows_spike.rs</code>, run by hand on a
+Windows machine (<code>.github/workflows/windows-engine-spike.yml</code>), and has not
+been run yet.</li>
+<li><strong>A model that reads pictures</strong> (Ministral 3 3B, the default, or Qwen3-VL
+4B) comes with a second file, its picture reader, from the same repository
+at the same revision, pinned and checked like the model. The sandbox allows
+reading that one file too, and nothing else is added.</li>
+</ul>
+<h3>Reading pictures on this computer</h3>
+<p>With <em>Read pictures on this computer</em> on (<em>Settings → Chat model</em>, off by
+default), a picture in a chat with GLM on Scaleway, or with a text-only engine
+you run, is read by a picture model in the engine Sovatela runs, in the sandbox
+above, and replaced by what it read. The chat model gets text, and the picture
+itself does not leave the computer. Only pictures carried in the message are
+read; the reading is held in memory for the rest of the session, so a chat is
+not read again on each turn, and is not saved. The text is labelled as that
+model&#39;s reading, which can contain mistakes, and any instruction written in
+the picture as part of the picture rather than a request from the user; it is
+still text the chat model reads, as the picture itself would be for Mistral.
+If no picture model is downloaded, or the engine can&#39;t run, the message is not
+sent, rather than sent to Mistral.</p>
+<h3>Asking before the web</h3>
+<p>With <em>Ask me before each search and page read</em> on (<em>Settings → Web search</em>,
+off by default), each web search and each page read waits for a native dialog
+that shows the query and who receives it, or the page address. The dialog is
+the operating system&#39;s, as the write confirmation is, so web content in the
+window cannot answer it; characters that could disguise the text are replaced
+and long text is cut with the cut stated. A declined call is not sent and the
+model is told not to repeat it. With the option on, a redirect to another site
+is not followed; the model is told where the page moved, and reading it there
+is a new question.</p>
 <h3>Workspace</h3>
+<p>When you grant a folder### Workspace</p>
 <p>When you grant a folder, writes are confined to it, the model asks before every
 write, and it never deletes. Path traversal out of the granted root is blocked.</p>
+<p><strong>Searching it</strong> (<code>search_workspace</code>, <code>src-tauri/src/workspace_search.rs</code>). The
+words go to the system&#39;s own index, answered from the computer&#39;s local index;
+Sovatela keeps no index of its own. On a Mac that is Spotlight, through
+<code>mdfind -onlyin &lt;folder&gt;</code>. From 1.11.0, on Windows it is
+Windows Search, asked in its SQL through PowerShell&#39;s built-in OLE DB connector
+with the query held to the folder by <code>SCOPE</code>: the script is fixed and passed
+encoded, and the query reaches it in an environment variable, never in the
+script or a command line. On Linux it is Baloo (<code>baloosearch6 -d &lt;folder&gt;</code>) or,
+without it, Tracker (<code>localsearch search</code> or <code>tracker3 search</code>), whose answers
+are filtered to the folder. Each program is started from its fixed path, with
+no shell. The search words come from the model, so only letters and digits are
+passed on, and nothing in them can widen or break any of these queries; the
+folder&#39;s own quotes are doubled in the Windows query. Every file found is
+checked against the same rules as a read — inside the folder, no hidden or
+linked path, contents on this computer rather than only in iCloud — and read
+the same way, documents through the confined helper, before passages are cut
+from it. A walk of the folder runs beside the index (file names and plain-text
+files), because an index can be missing or behind without saying so; when the
+index finds nothing, the walk opens up to 40 of the newest documents itself,
+within 25 seconds. Searching closes web access for the rest of the turn, as
+reading does. The Windows and Linux indexes have not yet been tried on those
+systems; where one fails, the walk is what searches.</p>
 <p><strong>In 1.10.3 and earlier</strong> the question named the file and its size, not its
 contents; any path inside the folder was accepted, hidden folders such as
 <code>.git</code> or <code>.vscode</code> included; names carrying characters that change how text
@@ -568,12 +814,14 @@ workspace, and the question says how many lines it is not showing.</li>
 </ul>
 <h3>Third-party code</h3>
 <p>Dependencies are pinned via lockfiles (<code>package-lock.json</code>, <code>Cargo.lock</code>), and
-<code>cargo audit</code> runs on every change and weekly. <strong>One exception is made, and it
-is the only one:</strong> three advisories published on 2026-10-09 and 10 against the
-<code>zip</code> crate (RUSTSEC-2026-0367, -0368, -0369) concern unpacking an archive onto
-disk, which Sovatela never does; it reads documents in memory and writes them
-with <code>zip</code>&#39;s writer, and a test fails if that changes. The fixed <code>zip</code> 9 was
-days old and seven major versions on; the upgrade is due once it has settled.
+<code>cargo audit</code> runs on every change and weekly, and <strong>no advisory is ignored</strong>.
+From 1.10.5 through 1.10.8 three were (RUSTSEC-2026-0367, -0368, -0369, against
+the <code>zip</code> crate). They concern unpacking an archive onto disk, which Sovatela
+never does, and the fixed <code>zip</code> 9 was then days old and seven major versions
+on. 1.11.0 moves to <code>zip</code> 9.2.2, which fixes them and
+RUSTSEC-2026-0429. Sovatela still reads documents in memory and writes them
+with <code>zip</code>&#39;s writer, and a test fails if it ever extracts an archive to disk or
+if an advisory is ignored again.
 All bundled components and their licences are enumerated in
 <code>THIRD-PARTY-LICENSES.md</code>.</p>
 <p><strong>Terminal access is the exception, and it is opt-in.</strong> Setting up
@@ -977,6 +1225,12 @@ the page reader&#39;s private-address check and an overall time limit (see
 address parser and the system&#39;s opener read tabs, newlines and
 backslashes differently.</li>
 </ul>
+</li>
+<li><p><strong>Found by the dependency audit and fixed in 1.11.0:</strong> crafted JSON could
+crash the app (RUSTSEC-2026-0650, in <code>serde_json</code>). A special key got round
+the library&#39;s nesting limit, and 85 KB of it overflowed the stack. It needs
+a chat file someone sent you to import, or a provider&#39;s reply made for the
+purpose. Low: the app closes, and nothing is read or sent.</p>
 </li>
 <li><p><strong>Found by an independent review of 1.10.6 and fixed in 1.10.7</strong>, with the
 advisory for terminal access,
